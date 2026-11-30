@@ -104,6 +104,20 @@ LOGIN_URL = "accounts:login"
 LOGIN_REDIRECT_URL = "workspaces:dashboard"
 LOGOUT_REDIRECT_URL = "accounts:login"
 
+CLAMAV_HOST = os.getenv("CLAMAV_HOST", "127.0.0.1")
+CLAMAV_PORT = int(os.getenv("CLAMAV_PORT", "3310"))
+
+CELERY_BROKER_URL = os.getenv("CELERY_BROKER_URL", "redis://127.0.0.1:6379/0")
+CELERY_RESULT_BACKEND = os.getenv("CELERY_RESULT_BACKEND", "redis://127.0.0.1:6379/0")
+CELERY_TIMEZONE = TIME_ZONE
+CELERY_BEAT_SCHEDULE = {
+    "verify-files-daily": {
+        "task": "apps.storage.tasks.verify_all_files",
+        "schedule": 60 * 60 * 24,  # 24h
+    },
+}
+
+
 # --- Sécurité production ---
 if not DEBUG:
     SECURE_SSL_REDIRECT = True

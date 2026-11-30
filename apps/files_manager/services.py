@@ -3,6 +3,8 @@ import uuid
 import mimetypes
 from django.utils.text import slugify
 from .models import StoredFile, FileVersion
+from apps.storage.models import StorageObject
+from .security import scan_file
 
 
 ALLOWED_EXTENSIONS = {
@@ -30,6 +32,12 @@ def save_uploaded_file(uploaded_file, workspace, folder, owner):
         workspace=workspace,
         folder=folder,
     )
+
+    try:
+        scan_file(uploaded_file)
+    except ValidationError as e:
+        raise ValueError(str(e.messages[0]))
+
     stored.file.save(internal, uploaded_file, save=False)
     stored.save()
     stored.sha256 = stored.compute_sha256()
@@ -40,7 +48,6 @@ def save_uploaded_file(uploaded_file, workspace, folder, owner):
     workspace.save(update_fields=["used_bytes"])
 
     # À la fin de save_uploaded_file() dans files_manager/services.py
-    from apps.storage.models import StorageObject
     StorageObject.objects.create(
         file=stored, backend="LOCAL", key=stored.file.name,
         sha256=stored.sha256,
