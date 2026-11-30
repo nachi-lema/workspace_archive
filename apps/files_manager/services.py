@@ -2,7 +2,8 @@ import os
 import uuid
 import mimetypes
 from django.utils.text import slugify
-from .models import StoredFile
+from .models import StoredFile, FileVersion
+
 
 ALLOWED_EXTENSIONS = {
     "doc", "docx", "xls", "xlsx", "csv", "pdf",
@@ -39,3 +40,20 @@ def save_uploaded_file(uploaded_file, workspace, folder, owner):
     workspace.save(update_fields=["used_bytes"])
 
     return stored
+
+
+def create_new_version(stored_file, uploaded_file, user):
+    last = stored_file.versions.first()
+    number = (last.version_number if last else 0) + 1
+    v = FileVersion(parent=stored_file, version_number=number, created_by=user)
+    v.file.save(uploaded_file.name, uploaded_file, save=False)
+    v.size = uploaded_file.size
+    v.save()
+
+    # Remplacer le fichier courant
+    stored_file.file.delete(save=False)
+    stored_file.file = v.file
+    stored_file.size = v.size
+    stored_file.sha256 = stored_file.compute_sha256()
+    stored_file.save()
+    return v

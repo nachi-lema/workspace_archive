@@ -1,0 +1,25 @@
+{% extends "base.html" %}
+{% block content %}
+<h4 class="mt-3">🔎 Recherche</h4>
+<form class="row g-2 mb-3">
+  <div class="col-md-4"><input name="q" value="{{ q }}" class="form-control" placeholder="Nom…"></div>
+  <div class="col-md-2"><input name="ext" class="form-control" placeholder=".pdf, .docx…"></div>
+  <div class="col-md-2"><input type="date" name="from" class="form-control"></div>
+  <div class="col-md-2"><input type="date" name="to" class="form-control"></div>
+  <div class="col-md-2"><button class="btn btn-primary w-100">Chercher</button></div>
+</form>
+<table class="table bg-white table-sm">
+  <thead><tr><th>Nom</th><th>Extension</th><th>Taille</th><th>Date</th><th></th></tr></thead>
+  <tbody>
+    {% for r in results %}
+    <tr>
+      <td>{{ r.original_name }}</td>
+      <td>{{ r.extension }}</td>
+      <td>{{ r.size|filesizeformat }}</td>
+      <td>{{ r.created_at|date:"d/m/Y" }}</td>
+      <td><a href="{% url 'files_manager:download' r.id %}" class="btn btn-sm btn-outline-success"><i class="bi bi-download"></i></a></td>
+    </tr>
+    {% empty %}<tr><td colspan="5" class="text-muted text-center py-3">Aucun résultat</td></tr>{% endfor %}
+  </tbody>
+</table>
+{% endblock %}

@@ -8,6 +8,11 @@ from .services import save_uploaded_file
 from apps.folders.models import Folder
 from apps.workspaces.models import Workspace
 from apps.audit.utils import log_action
+from django.db.models import Q
+from django.utils.dateparse import parse_date
+import io
+import zipfile
+from django.http import HttpResponse
 
 
 @login_required
@@ -102,3 +107,62 @@ def preview(request, file_id):
     if stored.workspace.owner_id != request.user.id and not request.user.est_administrateur():
         raise Http404
     return FileResponse(stored.file.open("rb"), content_type=stored.mime_type)
+
+
+@login_required
+def search(request):
+    q = request.GET.get("q", "").strip()
+    ext = request.GET.get("ext", "").strip()
+    date_from = parse_date(request.GET.get("from", "") or "")
+    date_to = parse_date(request.GET.get("to", "") or "")
+
+    from apps.sharing.permissions import shared_with_user_files
+    own = StoredFile.objects.filter(owner=request.user, is_deleted=False)
+    shared = shared_with_user_files(request.user)
+    qs = (own | shared).distinct()
+
+    if q:
+        qs = qs.filter(Q(original_name__icontains=q) | Q(sha256__startswith=q))
+    if ext:
+        qs = qs.filter(extension__iexact=ext.lstrip("."))
+    if date_from:
+        qs = qs.filter(created_at__date__gte=date_from)
+    if date_to:
+        qs = qs.filter(created_at__date__lte=date_to)
+
+    return render(request, "files_manager/search.html", {"results": qs[:200], "q": q})
+
+
+
+
+
+
+
+def _collect_files(folder):
+    files = list(StoredFile.objects.filter(folder=folder, is_deleted=False))
+    for sub in Folder.objects.filter(parent=folder, is_deleted=False):
+        files.extend(_collect_files(sub))
+    return files
+
+
+@login_required
+def download_folder_zip(request, folder_id):
+    folder = get_object_or_404(Folder, id=folder_id)
+    if folder.owner_id != request.user.id and not request.user.est_administrateur():
+        raise Http404
+
+    buffer = io.BytesIO()
+    with zipfile.ZipFile(buffer, "w", zipfile.ZIP_DEFLATED) as zf:
+        for f in _collect_files(folder):
+            try:
+                rel = f.file.name.split("/files/", 1)[-1]
+                zf.writestr(rel, f.file.read())
+            except Exception:
+                continue
+    buffer.seek(0)
+    log_action(request.user, "DOWNLOAD_FOLDER_ZIP", target=folder.path)
+    return HttpResponse(
+        buffer.getvalue(),
+        content_type="application/zip",
+        headers={"Content-Disposition": f'attachment; filename="{folder.name}.zip"'},
+    )

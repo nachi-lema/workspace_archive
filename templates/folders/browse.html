@@ -98,5 +98,41 @@
             </tbody>
         </table>
     </div>
+
+    <!-- Dossier -->
+    <button class="btn btn-sm btn-outline-info" data-bs-toggle="modal" data-bs-target="#shareFolder{{ f.id }}">
+        <i class="bi bi-share"></i>
+    </button>
+
+    <!-- Fichier -->
+    <button class="btn btn-sm btn-outline-info" data-bs-toggle="modal" data-bs-target="#shareFile{{ file.id }}">
+        <i class="bi bi-share"></i>
+    </button>
+
+    {% for f in subfolders %}
+    <div class="modal fade" id="shareFolder{{ f.id }}">
+    <div class="modal-dialog"><div class="modal-content">
+        <form method="post" action="{% url 'sharing:share_folder' f.id %}">
+        {% csrf_token %}
+        <div class="modal-header"><h5>Partager « {{ f.name }} »</h5></div>
+        <div class="modal-body">
+            <div class="mb-2"><input name="username" placeholder="Agent" class="form-control" required></div>
+            <div class="mb-2">
+            <select name="level" class="form-select">
+                <option value="READ">Lecture</option>
+                <option value="DOWNLOAD">Téléchargement</option>
+                <option value="EDIT">Modification</option>
+                <option value="FULL">Contrôle total</option>
+            </select>
+            </div>
+        </div>
+        <div class="modal-footer"><button class="btn btn-primary">Partager</button></div>
+        </form>
+    </div></div>
+    </div>
+    {% endfor %}
+
+
+
 </div>
 {% endblock %}

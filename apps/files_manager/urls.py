@@ -9,4 +9,5 @@ urlpatterns = [
     path("<int:file_id>/preview/", views.preview, name="preview"),
     path("<int:file_id>/rename/", views.rename, name="rename"),
     path("<int:file_id>/delete/", views.delete_file, name="delete"),
+    path("recherche/", views.search, name="search"),
 ]

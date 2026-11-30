@@ -42,3 +42,18 @@ class StoredFile(models.Model):
 
     def __str__(self):
         return self.original_name
+
+class FileVersion(models.Model):
+    parent = models.ForeignKey(StoredFile, on_delete=models.CASCADE, related_name="versions")
+    version_number = models.PositiveIntegerField()
+    file = models.FileField(upload_to="files/versions/")
+    size = models.BigIntegerField(default=0)
+    sha256 = models.CharField(max_length=64, blank=True)
+    created_by = models.ForeignKey(
+        settings.AUTH_USER_MODEL, on_delete=models.SET_NULL, null=True
+    )
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        unique_together = [("parent", "version_number")]
+        ordering = ["-version_number"]
