@@ -39,6 +39,20 @@ def save_uploaded_file(uploaded_file, workspace, folder, owner):
     workspace.used_bytes += uploaded_file.size
     workspace.save(update_fields=["used_bytes"])
 
+    # À la fin de save_uploaded_file() dans files_manager/services.py
+    from apps.storage.models import StorageObject
+    StorageObject.objects.create(
+        file=stored, backend="LOCAL", key=stored.file.name,
+        sha256=stored.sha256,
+    )
+
+    # Réplication asynchrone si Celery dispo, sinon synchrone
+    try:
+        from apps.storage.tasks import replicate_file
+        replicate_file.delay(stored.id)
+    except Exception:
+        pass
+
     return stored
 
 

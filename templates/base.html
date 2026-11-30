@@ -27,6 +27,14 @@
                 <a href="{% url 'audit:log_list' %}" class="btn btn-sm btn-outline-light">Audit</a>
             {% endif %}
             <a href="{% url 'recycle_bin:list' %}" class="btn btn-sm btn-outline-warning">Corbeille</a>
+            <a href="{% url 'notifications:list' %}" class="btn btn-sm btn-outline-light position-relative">
+                <i class="bi bi-bell"></i>
+                {% if unread_count %}
+                <span class="position-absolute top-0 start-100 translate-middle badge rounded-pill bg-danger">
+                    {{ unread_count }}
+                </span>
+                {% endif %}
+            </a>
             <form method="post" action="{% url 'accounts:logout' %}" class="d-inline">
                 {% csrf_token %}
                 <button class="btn btn-sm btn-outline-danger">Déconnexion</button>

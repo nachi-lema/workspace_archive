@@ -10,4 +10,5 @@ urlpatterns = [
     path("<int:file_id>/rename/", views.rename, name="rename"),
     path("<int:file_id>/delete/", views.delete_file, name="delete"),
     path("recherche/", views.search, name="search"),
+    path("dossier/<int:folder_id>/zip/", views.download_folder_zip, name="folder_zip"),
 ]

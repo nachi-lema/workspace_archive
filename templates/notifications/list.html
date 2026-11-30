@@ -1,0 +1,17 @@
+{% extends "base.html" %}
+{% block content %}
+<div class="d-flex justify-content-between mt-3">
+  <h4>🔔 Notifications</h4>
+  <a href="{% url 'notifications:read_all' %}" class="btn btn-sm btn-outline-secondary">Tout marquer lu</a>
+</div>
+<ul class="list-group">
+  {% for n in notifications %}
+    <li class="list-group-item d-flex justify-content-between {% if not n.is_read %}bg-light fw-bold{% endif %}">
+      <span>{{ n.message }} <small class="text-muted">— {{ n.created_at|date:"d/m/Y H:i" }}</small></span>
+      {% if not n.is_read %}
+        <a href="{% url 'notifications:mark_read' n.id %}" class="btn btn-sm btn-outline-primary">Lu</a>
+      {% endif %}
+    </li>
+  {% empty %}<li class="list-group-item text-muted">Aucune notification.</li>{% endfor %}
+</ul>
+{% endblock %}

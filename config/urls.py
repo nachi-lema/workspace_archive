@@ -27,6 +27,7 @@ urlpatterns = [
     path("files/", include("apps.files_manager.urls")),
     path("corbeille/", include("apps.recycle_bin.urls")),
     path("audit/", include("apps.audit.urls")),
+    path("notifications/", include("apps.notifications.urls")),
 ]
 
 if settings.DEBUG:
