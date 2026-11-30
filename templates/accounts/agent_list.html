@@ -1,32 +1,67 @@
 {% extends "base.html" %}
 {% block title %}Agents{% endblock %}
 {% block content %}
-<div class="d-flex justify-content-between mt-3 mb-2">
-    <h4>👥 Gestion des agents</h4>
+<div class="d-flex justify-content-between align-items-center mb-3">
+    <h4 class="mb-0"><i class="bi bi-people"></i> Gestion des agents</h4>
     <a href="{% url 'accounts:agent_create' %}" class="btn btn-primary btn-sm">
         <i class="bi bi-person-plus"></i> Nouvel agent
     </a>
 </div>
-<table class="table table-sm bg-white">
-    <thead><tr><th>Nom</th><th>Email</th><th>Rôle</th><th>Département</th><th>État</th><th></th></tr></thead>
-    <tbody>
-        {% for a in agents %}
-        <tr>
-            <td>{{ a.get_full_name|default:a.username }}</td>
-            <td>{{ a.email }}</td>
-            <td><span class="badge bg-secondary">{{ a.get_role_display }}</span></td>
-            <td>{{ a.departement }}</td>
-            <td>
-                {% if a.is_disabled %}<span class="badge bg-danger">Désactivé</span>
-                {% else %}<span class="badge bg-success">Actif</span>{% endif %}
-            </td>
-            <td class="text-end">
-                <a href="{% url 'accounts:agent_toggle' a.id %}" class="btn btn-sm btn-outline-warning">
-                    {% if a.is_disabled %}Activer{% else %}Désactiver{% endif %}
-                </a>
-            </td>
-        </tr>
-        {% endfor %}
-    </tbody>
-</table>
+
+<div class="card-clean overflow-hidden">
+    <table class="table table-hover mb-0 align-middle">
+        <thead class="table-light">
+            <tr>
+                <th>Agent</th>
+                <th>Email</th>
+                <th>Rôle</th>
+                <th>Département</th>
+                <th>Quota</th>
+                <th>État</th>
+                <th class="text-end">Actions</th>
+            </tr>
+        </thead>
+        <tbody>
+            {% for a in agents %}
+            <tr>
+                <td>
+                    <div class="fw-semibold">{{ a.get_full_name|default:a.username }}</div>
+                    <small class="text-muted">@{{ a.username }}</small>
+                </td>
+                <td class="small">{{ a.email|default:"—" }}</td>
+                <td>
+                    {% if a.role == "AGENT" %}
+                        <span class="badge badge-soft-info">{{ a.get_role_display }}</span>
+                    {% elif a.role == "ADMIN" %}
+                        <span class="badge badge-soft-warning">{{ a.get_role_display }}</span>
+                    {% else %}
+                        <span class="badge bg-dark">{{ a.get_role_display }}</span>
+                    {% endif %}
+                </td>
+                <td class="small">{{ a.departement|default:"—" }}</td>
+                <td class="small">{{ a.quota_bytes|filesizeformat }}</td>
+                <td>
+                    {% if a.is_disabled %}
+                        <span class="badge badge-soft-danger">Désactivé</span>
+                    {% else %}
+                        <span class="badge badge-soft-success">Actif</span>
+                    {% endif %}
+                </td>
+                <td class="text-end">
+                    <a href="{% url 'accounts:agent_toggle' a.id %}"
+                       class="btn btn-sm {% if a.is_disabled %}btn-outline-success{% else %}btn-outline-warning{% endif %}">
+                        {% if a.is_disabled %}
+                            <i class="bi bi-check2-circle"></i> Activer
+                        {% else %}
+                            <i class="bi bi-pause-circle"></i> Désactiver
+                        {% endif %}
+                    </a>
+                </td>
+            </tr>
+            {% empty %}
+            <tr><td colspan="7" class="text-center text-muted py-4">Aucun agent enregistré.</td></tr>
+            {% endfor %}
+        </tbody>
+    </table>
+</div>
 {% endblock %}

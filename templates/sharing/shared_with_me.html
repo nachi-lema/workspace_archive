@@ -1,0 +1,49 @@
+{% extends "base.html" %}
+{% block title %}Partagés avec moi{% endblock %}
+{% block content %}
+<h4 class="mb-3"><i class="bi bi-share"></i> Partagés avec moi</h4>
+<div class="row g-3">
+    <div class="col-md-6">
+        <div class="card-clean p-3 h-100">
+            <h6 class="text-muted mb-2">📁 Dossiers partagés</h6>
+            <ul class="list-group list-group-flush">
+                {% for f in folders %}
+                <li class="list-group-item d-flex justify-content-between align-items-center px-0">
+                    <div>
+                        <i class="bi bi-folder-fill text-warning"></i>
+                        <a href="{% url 'folders:browse_folder' f.workspace_id f.id %}"
+                           class="text-decoration-none">{{ f.path }}</a>
+                        <div class="small text-muted">Propriétaire : {{ f.owner }}</div>
+                    </div>
+                    <i class="bi bi-chevron-right text-muted"></i>
+                </li>
+                {% empty %}
+                <li class="list-group-item text-muted px-0">Aucun dossier partagé.</li>
+                {% endfor %}
+            </ul>
+        </div>
+    </div>
+    <div class="col-md-6">
+        <div class="card-clean p-3 h-100">
+            <h6 class="text-muted mb-2">📄 Fichiers partagés</h6>
+            <ul class="list-group list-group-flush">
+                {% for file in files %}
+                <li class="list-group-item d-flex justify-content-between align-items-center px-0">
+                    <div>
+                        <i class="bi bi-file-earmark-text text-secondary"></i> {{ file.original_name }}
+                        <div class="small text-muted">
+                            {{ file.size|filesizeformat }} • {{ file.owner }}
+                        </div>
+                    </div>
+                    <a href="{% url 'files_manager:download' file.id %}" class="btn btn-sm btn-outline-success">
+                        <i class="bi bi-download"></i>
+                    </a>
+                </li>
+                {% empty %}
+                <li class="list-group-item text-muted px-0">Aucun fichier partagé.</li>
+                {% endfor %}
+            </ul>
+        </div>
+    </div>
+</div>
+{% endblock %}

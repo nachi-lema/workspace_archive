@@ -1,0 +1,58 @@
+<aside class="app-sidebar">
+    <div class="sidebar-title">Navigation</div>
+    <a class="sidebar-link {% if request.resolver_match.url_name == 'dashboard' %}active{% endif %}"
+       href="{% url 'workspaces:dashboard' %}">
+        <i class="bi bi-house-door"></i> Mon espace
+    </a>
+    <a class="sidebar-link {% if 'search' in request.path %}active{% endif %}"
+       href="{% url 'files_manager:search' %}">
+        <i class="bi bi-search"></i> Recherche
+    </a>
+    <a class="sidebar-link {% if 'shared' in request.path or 'partag' in request.path %}active{% endif %}"
+       href="{% url 'sharing:shared_with_me' %}">
+        <i class="bi bi-share"></i> Partagés avec moi
+    </a>
+    <a class="sidebar-link {% if 'corbeille' in request.path %}active{% endif %}"
+       href="{% url 'recycle_bin:list' %}">
+        <i class="bi bi-trash"></i> Corbeille
+    </a>
+    <a class="sidebar-link {% if 'notifications' in request.path %}active{% endif %}"
+       href="{% url 'notifications:list' %}">
+        <i class="bi bi-bell"></i> Notifications
+        {% if unread_count %}<span class="badge bg-danger ms-auto">{{ unread_count }}</span>{% endif %}
+    </a>
+
+    {% if user.est_administrateur %}
+        <div class="sidebar-title mt-3">Administration</div>
+        <a class="sidebar-link" href="{% url 'accounts:agent_list' %}">
+            <i class="bi bi-people"></i> Agents
+        </a>
+        <a class="sidebar-link" href="{% url 'workspaces:list' %}">
+            <i class="bi bi-hdd-network"></i> Tous les espaces
+        </a>
+        <a class="sidebar-link" href="{% url 'audit:log_list' %}">
+            <i class="bi bi-journal-text"></i> Journal d'audit
+        </a>
+        <a class="sidebar-link" href="/admin/">
+            <i class="bi bi-gear"></i> Console Django
+        </a>
+    {% endif %}
+
+    <div class="sidebar-title mt-3">Mon quota</div>
+    <div class="px-3 small">
+        {% with ws=user.workspace %}
+            {% if ws %}
+                <div class="d-flex justify-content-between text-muted">
+                    <span>Utilisé</span>
+                    <span>{{ ws.quota_pct }} %</span>
+                </div>
+                <div class="quota-bar mt-1 {% if ws.quota_pct > 90 %}danger{% elif ws.quota_pct > 75 %}warning{% endif %}">
+                    <div style="width: {{ ws.quota_pct }}%"></div>
+                </div>
+                <div class="text-muted mt-1" style="font-size:.75rem">
+                    {{ ws.used_bytes|filesizeformat }} / {{ ws.quota_bytes|filesizeformat }}
+                </div>
+            {% endif %}
+        {% endwith %}
+    </div>
+</aside>

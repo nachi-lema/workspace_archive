@@ -1,17 +1,40 @@
 {% extends "base.html" %}
+{% block title %}Notifications{% endblock %}
 {% block content %}
-<div class="d-flex justify-content-between mt-3">
-  <h4>🔔 Notifications</h4>
-  <a href="{% url 'notifications:read_all' %}" class="btn btn-sm btn-outline-secondary">Tout marquer lu</a>
+<div class="d-flex justify-content-between align-items-center mb-3">
+    <h4 class="mb-0"><i class="bi bi-bell"></i> Notifications</h4>
+    <a href="{% url 'notifications:read_all' %}" class="btn btn-sm btn-outline-secondary">
+        <i class="bi bi-check2-all"></i> Tout marquer comme lu
+    </a>
 </div>
-<ul class="list-group">
-  {% for n in notifications %}
-    <li class="list-group-item d-flex justify-content-between {% if not n.is_read %}bg-light fw-bold{% endif %}">
-      <span>{{ n.message }} <small class="text-muted">— {{ n.created_at|date:"d/m/Y H:i" }}</small></span>
-      {% if not n.is_read %}
-        <a href="{% url 'notifications:mark_read' n.id %}" class="btn btn-sm btn-outline-primary">Lu</a>
-      {% endif %}
-    </li>
-  {% empty %}<li class="list-group-item text-muted">Aucune notification.</li>{% endfor %}
-</ul>
+
+<div class="card-clean overflow-hidden">
+    <ul class="list-group list-group-flush">
+        {% for n in notifications %}
+        <li class="list-group-item d-flex justify-content-between align-items-start
+                   {% if not n.is_read %}bg-light{% endif %}">
+            <div>
+                {% if n.type == "SHARE" %}
+                    <i class="bi bi-share text-info"></i>
+                {% elif n.type == "UPLOAD" %}
+                    <i class="bi bi-upload text-success"></i>
+                {% else %}
+                    <i class="bi bi-info-circle text-secondary"></i>
+                {% endif %}
+                <span class="{% if not n.is_read %}fw-semibold{% endif %}">{{ n.message }}</span>
+                <div class="small text-muted">{{ n.created_at|date:"d/m/Y H:i" }}</div>
+            </div>
+            {% if not n.is_read %}
+                <a href="{% url 'notifications:mark_read' n.id %}"
+                   class="btn btn-sm btn-outline-primary">Marquer lu</a>
+            {% endif %}
+        </li>
+        {% empty %}
+        <li class="list-group-item text-center text-muted py-5">
+            <i class="bi bi-bell-slash" style="font-size:2rem"></i>
+            <div>Aucune notification.</div>
+        </li>
+        {% endfor %}
+    </ul>
+</div>
 {% endblock %}

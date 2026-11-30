@@ -1,57 +1,32 @@
+{% load static %}
 <!DOCTYPE html>
 <html lang="fr">
 <head>
     <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
     <title>{% block title %}Workspace & Archive{% endblock %}</title>
     <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
     <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.css" rel="stylesheet">
-    <style>
-        body { background:#f4f6f9; }
-        .sidebar { background:#1e293b; color:#e2e8f0; min-height:100vh; }
-        .sidebar a { color:#cbd5e1; text-decoration:none; }
-        .sidebar a:hover { color:#fff; background:#334155; }
-        .tree ul { list-style:none; padding-left:1rem; }
-        .file-row:hover { background:#eef2ff; }
-    </style>
+    <link rel="stylesheet" href="{% static 'css/app.css' %}">
+    {% block extra_head %}{% endblock %}
 </head>
-<body>
-<nav class="navbar navbar-dark bg-dark px-3">
-    <a class="navbar-brand" href="{% url 'workspaces:dashboard' %}">
-        <i class="bi bi-folder2-open"></i> Workspace & Archive
-    </a>
-    <div class="d-flex align-items-center gap-3">
-        {% if user.is_authenticated %}
-            <span class="text-light small">{{ user.get_full_name|default:user.username }}</span>
-            {% if user.est_administrateur %}
-                <a href="{% url 'accounts:agent_list' %}" class="btn btn-sm btn-outline-light">Agents</a>
-                <a href="{% url 'audit:log_list' %}" class="btn btn-sm btn-outline-light">Audit</a>
-            {% endif %}
-            <a href="{% url 'recycle_bin:list' %}" class="btn btn-sm btn-outline-warning">Corbeille</a>
-            <a href="{% url 'notifications:list' %}" class="btn btn-sm btn-outline-light position-relative">
-                <i class="bi bi-bell"></i>
-                {% if unread_count %}
-                <span class="position-absolute top-0 start-100 translate-middle badge rounded-pill bg-danger">
-                    {{ unread_count }}
-                </span>
-                {% endif %}
-            </a>
-            <form method="post" action="{% url 'accounts:logout' %}" class="d-inline">
-                {% csrf_token %}
-                <button class="btn btn-sm btn-outline-danger">Déconnexion</button>
-            </form>
-        {% endif %}
-    </div>
-</nav>
-<div class="container-fluid">
-    {% for msg in messages %}
-        <div class="alert alert-{{ msg.tags }} alert-dismissible fade show mt-2">
-            {{ msg }}
-            <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
-        </div>
-    {% endfor %}
-    {% block content %}{% endblock %}
+<body class="app-body">
+
+{% include "partials/_navbar.html" %}
+
+<div class="d-flex app-wrapper">
+    {% if user.is_authenticated %}
+        {% include "partials/_sidebar.html" %}
+    {% endif %}
+
+    <main class="app-main flex-grow-1 p-3">
+        {% include "partials/_messages.html" %}
+        {% block content %}{% endblock %}
+    </main>
 </div>
+
 <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
+<script src="{% static 'js/app.js' %}"></script>
 {% block scripts %}{% endblock %}
 </body>
 </html>

@@ -1,138 +1,242 @@
 {% extends "base.html" %}
 {% block title %}{{ workspace.nom }}{% endblock %}
 {% block content %}
-<div class="row g-0">
+<div class="row g-3">
     <!-- Panneau gauche : arborescence -->
-    <div class="col-md-3 sidebar p-3">
-        <h6 class="text-uppercase text-secondary">Arborescence</h6>
-        <div class="tree">
-            <a href="{% url 'folders:browse' workspace.id %}" class="d-block p-1 rounded">
-                <i class="bi bi-hdd"></i> {{ workspace.nom }}
-            </a>
-            {% include "folders/_tree.html" with nodes=tree %}
-        </div>
-        <hr>
-        <div class="small">
-            <div><i class="bi bi-bar-chart"></i> Quota : {{ workspace.quota_pct }}%</div>
-            <div class="progress mt-1" style="height:6px">
-                <div class="progress-bar" style="width: {{ workspace.quota_pct }}%"></div>
+    <div class="col-md-3">
+        <div class="card-clean p-2" style="max-height:calc(100vh - 120px); overflow-y:auto">
+            <div class="sidebar-title">Arborescence</div>
+            <div class="tree">
+                <a href="{% url 'folders:browse' workspace.id %}"
+                   class="tree-link {% if not current_folder %}active{% endif %}">
+                    <i class="bi bi-hdd-fill text-primary"></i>
+                    <span class="text-truncate">{{ workspace.nom }}</span>
+                </a>
+                {% include "folders/_tree.html" with nodes=tree current_id=current_folder.id %}
             </div>
         </div>
     </div>
 
     <!-- Panneau droit : contenu -->
-    <div class="col-md-9 p-3">
-        <nav aria-label="breadcrumb">
-            <ol class="breadcrumb">
+    <div class="col-md-9">
+        <!-- Fil d'Ariane -->
+        <nav class="app-breadcrumb">
+            <ol class="breadcrumb mb-0">
                 <li class="breadcrumb-item">
-                    <a href="{% url 'folders:browse' workspace.id %}">{{ workspace.nom }}</a>
+                    <a href="{% url 'folders:browse' workspace.id %}">
+                        <i class="bi bi-hdd"></i> {{ workspace.nom }}
+                    </a>
                 </li>
                 {% for b in breadcrumb %}
-                    <li class="breadcrumb-item active">{{ b.name }}</li>
+                    <li class="breadcrumb-item {% if forloop.last %}active{% endif %}">
+                        {% if forloop.last %}{{ b.name }}
+                        {% else %}
+                            <a href="{% url 'folders:browse_folder' workspace.id b.id %}">{{ b.name }}</a>
+                        {% endif %}
+                    </li>
                 {% endfor %}
             </ol>
         </nav>
 
-        <div class="d-flex gap-2 mb-3">
+        <!-- Barre d'outils -->
+        <div class="d-flex flex-wrap gap-2 mb-3">
             <form method="post" action="{% url 'files_manager:upload' workspace.id %}"
-                  enctype="multipart/form-data" class="d-flex gap-2">
+                  enctype="multipart/form-data" class="d-flex gap-2" id="uploadForm">
                 {% csrf_token %}
                 <input type="hidden" name="folder_id" value="{{ current_folder.id|default:'' }}">
-                <input type="file" name="files" multiple class="form-control form-control-sm" required>
-                <button class="btn btn-sm btn-primary"><i class="bi bi-upload"></i> Importer</button>
+                <input type="file" name="files" id="fileInput" multiple class="form-control form-control-sm" required
+                       style="max-width:260px">
+                <button class="btn btn-sm btn-primary">
+                    <i class="bi bi-upload"></i> Importer
+                </button>
             </form>
+
             <form method="post" action="{% url 'folders:create_folder' workspace.id %}" class="d-flex gap-2">
                 {% csrf_token %}
                 <input type="hidden" name="parent_id" value="{{ current_folder.id|default:'' }}">
-                <input type="text" name="name" placeholder="Nom du dossier" class="form-control form-control-sm" required>
-                <button class="btn btn-sm btn-success"><i class="bi bi-folder-plus"></i> Créer</button>
+                <input type="text" name="name" placeholder="Nouveau dossier" class="form-control form-control-sm"
+                       required style="max-width:200px">
+                <button class="btn btn-sm btn-success">
+                    <i class="bi bi-folder-plus"></i> Créer
+                </button>
             </form>
+
+            {% if current_folder %}
+            <a href="{% url 'files_manager:folder_zip' current_folder.id %}"
+               class="btn btn-sm btn-outline-secondary ms-auto">
+                <i class="bi bi-file-earmark-zip"></i> Télécharger (.zip)
+            </a>
+            {% endif %}
         </div>
 
-        <table class="table table-sm align-middle bg-white">
-            <thead>
-                <tr>
-                    <th>Nom</th><th>Type</th><th>Taille</th>
-                    <th>Modifié</th><th class="text-end">Actions</th>
-                </tr>
-            </thead>
-            <tbody>
-                {% for f in subfolders %}
-                <tr class="file-row">
-                    <td><i class="bi bi-folder-fill text-warning"></i>
-                        <a href="{% url 'folders:browse_folder' workspace.id f.id %}">{{ f.name }}</a>
-                    </td>
-                    <td>Dossier</td><td>—</td>
-                    <td>{{ f.updated_at|date:"d/m/Y H:i" }}</td>
-                    <td class="text-end">
-                        <form method="post" action="{% url 'folders:delete_folder' f.id %}" class="d-inline"
-                              onsubmit="return confirm('Supprimer ce dossier ?');">
-                            {% csrf_token %}
-                            <button class="btn btn-sm btn-outline-danger"><i class="bi bi-trash"></i></button>
-                        </form>
-                    </td>
-                </tr>
-                {% endfor %}
-                {% for file in files %}
-                <tr class="file-row">
-                    <td><i class="bi bi-file-earmark text-primary"></i> {{ file.original_name }}</td>
-                    <td>{{ file.extension|upper }}</td>
-                    <td>{{ file.size|filesizeformat }}</td>
-                    <td>{{ file.updated_at|date:"d/m/Y H:i" }}</td>
-                    <td class="text-end">
-                        <a class="btn btn-sm btn-outline-secondary" target="_blank"
-                           href="{% url 'files_manager:preview' file.id %}"><i class="bi bi-eye"></i></a>
-                        <a class="btn btn-sm btn-outline-success"
-                           href="{% url 'files_manager:download' file.id %}"><i class="bi bi-download"></i></a>
-                        <form method="post" action="{% url 'files_manager:delete' file.id %}" class="d-inline"
-                              onsubmit="return confirm('Supprimer ce fichier ?');">
-                            {% csrf_token %}
-                            <button class="btn btn-sm btn-outline-danger"><i class="bi bi-trash"></i></button>
-                        </form>
-                    </td>
-                </tr>
-                {% endfor %}
-                {% if not subfolders and not files %}
-                <tr><td colspan="5" class="text-center text-muted py-4">Dossier vide</td></tr>
-                {% endif %}
-            </tbody>
-        </table>
-    </div>
-
-    <!-- Dossier -->
-    <button class="btn btn-sm btn-outline-info" data-bs-toggle="modal" data-bs-target="#shareFolder{{ f.id }}">
-        <i class="bi bi-share"></i>
-    </button>
-
-    <!-- Fichier -->
-    <button class="btn btn-sm btn-outline-info" data-bs-toggle="modal" data-bs-target="#shareFile{{ file.id }}">
-        <i class="bi bi-share"></i>
-    </button>
-
-    {% for f in subfolders %}
-    <div class="modal fade" id="shareFolder{{ f.id }}">
-    <div class="modal-dialog"><div class="modal-content">
-        <form method="post" action="{% url 'sharing:share_folder' f.id %}">
-        {% csrf_token %}
-        <div class="modal-header"><h5>Partager « {{ f.name }} »</h5></div>
-        <div class="modal-body">
-            <div class="mb-2"><input name="username" placeholder="Agent" class="form-control" required></div>
-            <div class="mb-2">
-            <select name="level" class="form-select">
-                <option value="READ">Lecture</option>
-                <option value="DOWNLOAD">Téléchargement</option>
-                <option value="EDIT">Modification</option>
-                <option value="FULL">Contrôle total</option>
-            </select>
-            </div>
+        <!-- Zone de dépôt -->
+        <div id="dropZone" class="card-clean p-3 mb-3 text-center text-muted small"
+             style="border-style:dashed; border-width:2px">
+            <i class="bi bi-cloud-arrow-up" style="font-size:1.4rem"></i>
+            Glissez-déposez vos fichiers ici, ou utilisez le bouton « Importer ».
         </div>
-        <div class="modal-footer"><button class="btn btn-primary">Partager</button></div>
-        </form>
-    </div></div>
+
+        <!-- Tableau contenu -->
+        <div class="card-clean overflow-hidden">
+            <table class="table table-hover mb-0 align-middle">
+                <thead class="table-light">
+                    <tr>
+                        <th style="width:45%">Nom</th>
+                        <th>Type</th>
+                        <th>Taille</th>
+                        <th>Modifié</th>
+                        <th class="text-end">Actions</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for f in subfolders %}
+                    <tr class="file-row">
+                        <td>
+                            <i class="bi bi-folder-fill text-warning file-icon"></i>
+                            <a href="{% url 'folders:browse_folder' workspace.id f.id %}"
+                               class="text-decoration-none fw-semibold">{{ f.name }}</a>
+                        </td>
+                        <td><span class="badge badge-soft-warning">Dossier</span></td>
+                        <td class="text-muted">—</td>
+                        <td class="small text-muted">{{ f.updated_at|date:"d/m/Y H:i" }}</td>
+                        <td class="text-end">
+                            <button class="btn btn-sm btn-outline-info" data-bs-toggle="modal"
+                                    data-bs-target="#shareFolder{{ f.id }}" title="Partager">
+                                <i class="bi bi-share"></i>
+                            </button>
+                            <form method="post" action="{% url 'folders:delete_folder' f.id %}" class="d-inline"
+                                  onsubmit="return confirm('Supprimer ce dossier ?');">
+                                {% csrf_token %}
+                                <button class="btn btn-sm btn-outline-danger" title="Supprimer">
+                                    <i class="bi bi-trash"></i>
+                                </button>
+                            </form>
+                        </td>
+                    </tr>
+                    {% endfor %}
+
+                    {% for file in files %}
+                    <tr class="file-row">
+                        <td>
+                            {% if file.extension == "pdf" %}
+                                <i class="bi bi-file-earmark-pdf-fill text-danger file-icon"></i>
+                            {% elif file.extension in "doc,docx" %}
+                                <i class="bi bi-file-earmark-word-fill text-primary file-icon"></i>
+                            {% elif file.extension in "xls,xlsx,csv" %}
+                                <i class="bi bi-file-earmark-excel-fill text-success file-icon"></i>
+                            {% elif file.extension in "jpg,jpeg,png,gif,webp,svg" %}
+                                <i class="bi bi-file-earmark-image-fill text-info file-icon"></i>
+                            {% elif file.extension in "zip,rar,7z" %}
+                                <i class="bi bi-file-earmark-zip-fill text-warning file-icon"></i>
+                            {% else %}
+                                <i class="bi bi-file-earmark-text text-secondary file-icon"></i>
+                            {% endif %}
+                            <span class="ms-1">{{ file.original_name }}</span>
+                        </td>
+                        <td><span class="badge badge-soft-info">{{ file.extension|upper }}</span></td>
+                        <td class="small">{{ file.size|filesizeformat }}</td>
+                        <td class="small text-muted">{{ file.updated_at|date:"d/m/Y H:i" }}</td>
+                        <td class="text-end">
+                            <a href="{% url 'files_manager:preview' file.id %}" target="_blank"
+                               class="btn btn-sm btn-outline-secondary" title="Aperçu">
+                                <i class="bi bi-eye"></i>
+                            </a>
+                            <a href="{% url 'files_manager:download' file.id %}"
+                               class="btn btn-sm btn-outline-success" title="Télécharger">
+                                <i class="bi bi-download"></i>
+                            </a>
+                            <button class="btn btn-sm btn-outline-info" data-bs-toggle="modal"
+                                    data-bs-target="#shareFile{{ file.id }}" title="Partager">
+                                <i class="bi bi-share"></i>
+                            </button>
+                            <form method="post" action="{% url 'files_manager:delete' file.id %}" class="d-inline"
+                                  onsubmit="return confirm('Supprimer ce fichier ?');">
+                                {% csrf_token %}
+                                <button class="btn btn-sm btn-outline-danger" title="Supprimer">
+                                    <i class="bi bi-trash"></i>
+                                </button>
+                            </form>
+                        </td>
+                    </tr>
+                    {% endfor %}
+
+                    {% if not subfolders and not files %}
+                    <tr>
+                        <td colspan="5" class="text-center text-muted py-5">
+                            <i class="bi bi-folder2-open" style="font-size:2rem"></i>
+                            <div>Ce dossier est vide.</div>
+                        </td>
+                    </tr>
+                    {% endif %}
+                </tbody>
+            </table>
+        </div>
     </div>
-    {% endfor %}
-
-
-
 </div>
+
+<!-- Modales partage dossiers -->
+{% for f in subfolders %}
+<div class="modal fade" id="shareFolder{{ f.id }}" tabindex="-1">
+    <div class="modal-dialog">
+        <form method="post" action="{% url 'sharing:share_folder' f.id %}" class="modal-content">
+            {% csrf_token %}
+            <div class="modal-header">
+                <h5 class="modal-title"><i class="bi bi-share"></i> Partager « {{ f.name }} »</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+            </div>
+            <div class="modal-body">
+                <div class="mb-2">
+                    <label class="form-label small">Agent destinataire</label>
+                    <input name="username" class="form-control" placeholder="Identifiant" required>
+                </div>
+                <div class="mb-2">
+                    <label class="form-label small">Droits accordés</label>
+                    <select name="level" class="form-select">
+                        <option value="READ">Lecture</option>
+                        <option value="DOWNLOAD">Téléchargement</option>
+                        <option value="EDIT">Modification</option>
+                        <option value="FULL">Contrôle total</option>
+                    </select>
+                </div>
+            </div>
+            <div class="modal-footer">
+                <button class="btn btn-primary"><i class="bi bi-send"></i> Partager</button>
+            </div>
+        </form>
+    </div>
+</div>
+{% endfor %}
+
+<!-- Modales partage fichiers -->
+{% for file in files %}
+<div class="modal fade" id="shareFile{{ file.id }}" tabindex="-1">
+    <div class="modal-dialog">
+        <form method="post" action="{% url 'sharing:share_file' file.id %}" class="modal-content">
+            {% csrf_token %}
+            <div class="modal-header">
+                <h5 class="modal-title"><i class="bi bi-share"></i> Partager « {{ file.original_name }} »</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+            </div>
+            <div class="modal-body">
+                <div class="mb-2">
+                    <label class="form-label small">Agent destinataire</label>
+                    <input name="username" class="form-control" placeholder="Identifiant" required>
+                </div>
+                <div class="mb-2">
+                    <label class="form-label small">Droits accordés</label>
+                    <select name="level" class="form-select">
+                        <option value="READ">Lecture</option>
+                        <option value="DOWNLOAD">Téléchargement</option>
+                        <option value="EDIT">Modification</option>
+                        <option value="FULL">Contrôle total</option>
+                    </select>
+                </div>
+            </div>
+            <div class="modal-footer">
+                <button class="btn btn-primary"><i class="bi bi-send"></i> Partager</button>
+            </div>
+        </form>
+    </div>
+</div>
+{% endfor %}
 {% endblock %}

@@ -1,17 +1,32 @@
 {% extends "base.html" %}
+{% block title %}Journal d'audit{% endblock %}
 {% block content %}
-<h4 class="mt-3">📜 Journal d'activité</h4>
-<table class="table table-sm bg-white">
-    <thead><tr><th>Date</th><th>Utilisateur</th><th>Action</th><th>Cible</th></tr></thead>
-    <tbody>
-        {% for l in logs %}
-        <tr>
-            <td>{{ l.created_at|date:"d/m/Y H:i:s" }}</td>
-            <td>{{ l.user|default:"—" }}</td>
-            <td><code>{{ l.action }}</code></td>
-            <td>{{ l.target }}</td>
-        </tr>
-        {% endfor %}
-    </tbody>
-</table>
+<h4 class="mb-3"><i class="bi bi-journal-text"></i> Journal d'activité</h4>
+
+<div class="card-clean overflow-hidden">
+    <table class="table table-hover mb-0 align-middle">
+        <thead class="table-light">
+            <tr><th>Date</th><th>Utilisateur</th><th>Action</th><th>Cible</th><th>IP</th></tr>
+        </thead>
+        <tbody>
+            {% for l in logs %}
+            <tr>
+                <td class="small text-muted">{{ l.created_at|date:"d/m/Y H:i:s" }}</td>
+                <td class="small">
+                    {% if l.user %}
+                        <i class="bi bi-person-circle"></i> {{ l.user }}
+                    {% else %}
+                        <span class="text-muted">—</span>
+                    {% endif %}
+                </td>
+                <td><code class="small">{{ l.action }}</code></td>
+                <td class="small">{{ l.target|default:"—" }}</td>
+                <td class="small text-muted">{{ l.ip|default:"—" }}</td>
+            </tr>
+            {% empty %}
+            <tr><td colspan="5" class="text-center text-muted py-4">Aucune activité enregistrée.</td></tr>
+            {% endfor %}
+        </tbody>
+    </table>
+</div>
 {% endblock %}

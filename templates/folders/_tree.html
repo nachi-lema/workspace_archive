@@ -1,11 +1,13 @@
 <ul>
     {% for node in nodes %}
     <li>
-        <a href="{% url 'folders:browse_folder' node.folder.workspace_id node.folder.id %}" class="d-block p-1 rounded">
-            <i class="bi bi-folder"></i> {{ node.folder.name }}
+        <a href="{% url 'folders:browse_folder' node.folder.workspace_id node.folder.id %}"
+           class="tree-link {% if node.folder.id == current_id %}active{% endif %}">
+            <i class="bi bi-folder{% if node.children %}-fill text-warning{% else %} text-warning{% endif %}"></i>
+            <span class="text-truncate">{{ node.folder.name }}</span>
         </a>
         {% if node.children %}
-            {% include "folders/_tree.html" with nodes=node.children %}
+            {% include "folders/_tree.html" with nodes=node.children current_id=current_id %}
         {% endif %}
     </li>
     {% endfor %}

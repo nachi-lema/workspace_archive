@@ -1,25 +1,56 @@
 {% extends "base.html" %}
+{% block title %}Recherche{% endblock %}
 {% block content %}
-<h4 class="mt-3">🔎 Recherche</h4>
-<form class="row g-2 mb-3">
-  <div class="col-md-4"><input name="q" value="{{ q }}" class="form-control" placeholder="Nom…"></div>
-  <div class="col-md-2"><input name="ext" class="form-control" placeholder=".pdf, .docx…"></div>
-  <div class="col-md-2"><input type="date" name="from" class="form-control"></div>
-  <div class="col-md-2"><input type="date" name="to" class="form-control"></div>
-  <div class="col-md-2"><button class="btn btn-primary w-100">Chercher</button></div>
-</form>
-<table class="table bg-white table-sm">
-  <thead><tr><th>Nom</th><th>Extension</th><th>Taille</th><th>Date</th><th></th></tr></thead>
-  <tbody>
-    {% for r in results %}
-    <tr>
-      <td>{{ r.original_name }}</td>
-      <td>{{ r.extension }}</td>
-      <td>{{ r.size|filesizeformat }}</td>
-      <td>{{ r.created_at|date:"d/m/Y" }}</td>
-      <td><a href="{% url 'files_manager:download' r.id %}" class="btn btn-sm btn-outline-success"><i class="bi bi-download"></i></a></td>
-    </tr>
-    {% empty %}<tr><td colspan="5" class="text-muted text-center py-3">Aucun résultat</td></tr>{% endfor %}
-  </tbody>
-</table>
+<h4 class="mb-3"><i class="bi bi-search"></i> Recherche avancée</h4>
+
+<div class="card-clean p-3 mb-3">
+    <form method="get" class="row g-2 align-items-end">
+        <div class="col-md-4">
+            <label class="form-label small">Nom du fichier</label>
+            <input name="q" value="{{ q }}" class="form-control form-control-sm" placeholder="Mot-clé…">
+        </div>
+        <div class="col-md-2">
+            <label class="form-label small">Extension</label>
+            <input name="ext" class="form-control form-control-sm" placeholder=".pdf, .docx…">
+        </div>
+        <div class="col-md-2">
+            <label class="form-label small">Depuis</label>
+            <input type="date" name="from" class="form-control form-control-sm">
+        </div>
+        <div class="col-md-2">
+            <label class="form-label small">Jusqu'à</label>
+            <input type="date" name="to" class="form-control form-control-sm">
+        </div>
+        <div class="col-md-2">
+            <button class="btn btn-primary btn-sm w-100">
+                <i class="bi bi-search"></i> Chercher
+            </button>
+        </div>
+    </form>
+</div>
+
+<div class="card-clean overflow-hidden">
+    <table class="table table-hover mb-0 align-middle">
+        <thead class="table-light">
+            <tr><th>Nom</th><th>Extension</th><th>Taille</th><th>Date</th><th class="text-end">Actions</th></tr>
+        </thead>
+        <tbody>
+            {% for r in results %}
+            <tr>
+                <td><i class="bi bi-file-earmark-text text-secondary"></i> {{ r.original_name }}</td>
+                <td><span class="badge badge-soft-info">{{ r.extension|upper }}</span></td>
+                <td class="small">{{ r.size|filesizeformat }}</td>
+                <td class="small text-muted">{{ r.created_at|date:"d/m/Y H:i" }}</td>
+                <td class="text-end">
+                    <a href="{% url 'files_manager:download' r.id %}" class="btn btn-sm btn-outline-success">
+                        <i class="bi bi-download"></i>
+                    </a>
+                </td>
+            </tr>
+            {% empty %}
+            <tr><td colspan="5" class="text-center text-muted py-4">Aucun résultat.</td></tr>
+            {% endfor %}
+        </tbody>
+    </table>
+</div>
 {% endblock %}

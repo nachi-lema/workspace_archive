@@ -4,6 +4,8 @@ from django.contrib import messages
 from .models import User
 from .forms import AgentCreateForm
 from apps.audit.utils import log_action
+# apps/accounts/views.py
+from django.shortcuts import render
 
 
 @login_required
@@ -43,3 +45,13 @@ def agent_toggle(request, pk):
     log_action(request.user, "TOGGLE_USER", target=agent.username)
     messages.info(request, f"Compte {agent.username} {'désactivé' if agent.is_disabled else 'activé'}.")
     return redirect("accounts:agent_list")
+
+
+def error_403(request, exception):
+    return render(request, "errors/403.html", status=403)
+
+def error_404(request, exception):
+    return render(request, "errors/404.html", status=404)
+
+def error_500(request):
+    return render(request, "errors/500.html", status=500)
