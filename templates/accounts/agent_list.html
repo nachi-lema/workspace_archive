@@ -1,0 +1,32 @@
+{% extends "base.html" %}
+{% block title %}Agents{% endblock %}
+{% block content %}
+<div class="d-flex justify-content-between mt-3 mb-2">
+    <h4>👥 Gestion des agents</h4>
+    <a href="{% url 'accounts:agent_create' %}" class="btn btn-primary btn-sm">
+        <i class="bi bi-person-plus"></i> Nouvel agent
+    </a>
+</div>
+<table class="table table-sm bg-white">
+    <thead><tr><th>Nom</th><th>Email</th><th>Rôle</th><th>Département</th><th>État</th><th></th></tr></thead>
+    <tbody>
+        {% for a in agents %}
+        <tr>
+            <td>{{ a.get_full_name|default:a.username }}</td>
+            <td>{{ a.email }}</td>
+            <td><span class="badge bg-secondary">{{ a.get_role_display }}</span></td>
+            <td>{{ a.departement }}</td>
+            <td>
+                {% if a.is_disabled %}<span class="badge bg-danger">Désactivé</span>
+                {% else %}<span class="badge bg-success">Actif</span>{% endif %}
+            </td>
+            <td class="text-end">
+                <a href="{% url 'accounts:agent_toggle' a.id %}" class="btn btn-sm btn-outline-warning">
+                    {% if a.is_disabled %}Activer{% else %}Désactiver{% endif %}
+                </a>
+            </td>
+        </tr>
+        {% endfor %}
+    </tbody>
+</table>
+{% endblock %}

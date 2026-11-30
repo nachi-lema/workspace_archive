@@ -1,0 +1,31 @@
+{% extends "base.html" %}
+{% block title %}Corbeille{% endblock %}
+{% block content %}
+<h4 class="mt-3">🗑️ Corbeille</h4>
+<table class="table table-sm bg-white">
+    <thead>
+        <tr><th>Nom</th><th>Type</th><th>Emplacement</th><th>Supprimé le</th><th class="text-end">Actions</th></tr>
+    </thead>
+    <tbody>
+        {% for item in items %}
+        <tr>
+            <td>{{ item.name }}</td>
+            <td>{{ item.get_item_type_display }}</td>
+            <td>{{ item.original_path|default:"/" }}</td>
+            <td>{{ item.deleted_at|date:"d/m/Y H:i" }}</td>
+            <td class="text-end">
+                <a href="{% url 'recycle_bin:restore' item.id %}" class="btn btn-sm btn-outline-success">
+                    <i class="bi bi-arrow-counterclockwise"></i> Restaurer
+                </a>
+                <a href="{% url 'recycle_bin:purge' item.id %}" class="btn btn-sm btn-outline-danger"
+                   onclick="return confirm('Supprimer définitivement ?');">
+                    <i class="bi bi-x-circle"></i> Purger
+                </a>
+            </td>
+        </tr>
+        {% empty %}
+        <tr><td colspan="5" class="text-center text-muted py-4">Corbeille vide</td></tr>
+        {% endfor %}
+    </tbody>
+</table>
+{% endblock %}

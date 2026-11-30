@@ -1,0 +1,9 @@
+{% extends "base.html" %}
+{% block content %}
+<h4 class="mt-3">Nouvel agent</h4>
+<form method="post" class="card p-3">
+    {% csrf_token %}
+    {{ form.as_p }}
+    <button class="btn btn-primary">Créer</button>
+</form>
+{% endblock %}

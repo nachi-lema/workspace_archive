@@ -1,0 +1,102 @@
+{% extends "base.html" %}
+{% block title %}{{ workspace.nom }}{% endblock %}
+{% block content %}
+<div class="row g-0">
+    <!-- Panneau gauche : arborescence -->
+    <div class="col-md-3 sidebar p-3">
+        <h6 class="text-uppercase text-secondary">Arborescence</h6>
+        <div class="tree">
+            <a href="{% url 'folders:browse' workspace.id %}" class="d-block p-1 rounded">
+                <i class="bi bi-hdd"></i> {{ workspace.nom }}
+            </a>
+            {% include "folders/_tree.html" with nodes=tree %}
+        </div>
+        <hr>
+        <div class="small">
+            <div><i class="bi bi-bar-chart"></i> Quota : {{ workspace.quota_pct }}%</div>
+            <div class="progress mt-1" style="height:6px">
+                <div class="progress-bar" style="width: {{ workspace.quota_pct }}%"></div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Panneau droit : contenu -->
+    <div class="col-md-9 p-3">
+        <nav aria-label="breadcrumb">
+            <ol class="breadcrumb">
+                <li class="breadcrumb-item">
+                    <a href="{% url 'folders:browse' workspace.id %}">{{ workspace.nom }}</a>
+                </li>
+                {% for b in breadcrumb %}
+                    <li class="breadcrumb-item active">{{ b.name }}</li>
+                {% endfor %}
+            </ol>
+        </nav>
+
+        <div class="d-flex gap-2 mb-3">
+            <form method="post" action="{% url 'files_manager:upload' workspace.id %}"
+                  enctype="multipart/form-data" class="d-flex gap-2">
+                {% csrf_token %}
+                <input type="hidden" name="folder_id" value="{{ current_folder.id|default:'' }}">
+                <input type="file" name="files" multiple class="form-control form-control-sm" required>
+                <button class="btn btn-sm btn-primary"><i class="bi bi-upload"></i> Importer</button>
+            </form>
+            <form method="post" action="{% url 'folders:create_folder' workspace.id %}" class="d-flex gap-2">
+                {% csrf_token %}
+                <input type="hidden" name="parent_id" value="{{ current_folder.id|default:'' }}">
+                <input type="text" name="name" placeholder="Nom du dossier" class="form-control form-control-sm" required>
+                <button class="btn btn-sm btn-success"><i class="bi bi-folder-plus"></i> Créer</button>
+            </form>
+        </div>
+
+        <table class="table table-sm align-middle bg-white">
+            <thead>
+                <tr>
+                    <th>Nom</th><th>Type</th><th>Taille</th>
+                    <th>Modifié</th><th class="text-end">Actions</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for f in subfolders %}
+                <tr class="file-row">
+                    <td><i class="bi bi-folder-fill text-warning"></i>
+                        <a href="{% url 'folders:browse_folder' workspace.id f.id %}">{{ f.name }}</a>
+                    </td>
+                    <td>Dossier</td><td>—</td>
+                    <td>{{ f.updated_at|date:"d/m/Y H:i" }}</td>
+                    <td class="text-end">
+                        <form method="post" action="{% url 'folders:delete_folder' f.id %}" class="d-inline"
+                              onsubmit="return confirm('Supprimer ce dossier ?');">
+                            {% csrf_token %}
+                            <button class="btn btn-sm btn-outline-danger"><i class="bi bi-trash"></i></button>
+                        </form>
+                    </td>
+                </tr>
+                {% endfor %}
+                {% for file in files %}
+                <tr class="file-row">
+                    <td><i class="bi bi-file-earmark text-primary"></i> {{ file.original_name }}</td>
+                    <td>{{ file.extension|upper }}</td>
+                    <td>{{ file.size|filesizeformat }}</td>
+                    <td>{{ file.updated_at|date:"d/m/Y H:i" }}</td>
+                    <td class="text-end">
+                        <a class="btn btn-sm btn-outline-secondary" target="_blank"
+                           href="{% url 'files_manager:preview' file.id %}"><i class="bi bi-eye"></i></a>
+                        <a class="btn btn-sm btn-outline-success"
+                           href="{% url 'files_manager:download' file.id %}"><i class="bi bi-download"></i></a>
+                        <form method="post" action="{% url 'files_manager:delete' file.id %}" class="d-inline"
+                              onsubmit="return confirm('Supprimer ce fichier ?');">
+                            {% csrf_token %}
+                            <button class="btn btn-sm btn-outline-danger"><i class="bi bi-trash"></i></button>
+                        </form>
+                    </td>
+                </tr>
+                {% endfor %}
+                {% if not subfolders and not files %}
+                <tr><td colspan="5" class="text-center text-muted py-4">Dossier vide</td></tr>
+                {% endif %}
+            </tbody>
+        </table>
+    </div>
+</div>
+{% endblock %}
